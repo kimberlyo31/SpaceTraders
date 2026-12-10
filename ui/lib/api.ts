@@ -30,3 +30,14 @@ export async function apiFetch<T>(path: string, body?: unknown): Promise<T> {
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
+
+// For endpoints that should return a list. Throws a readable error instead of
+// letting `.map` crash the page when the backend sends something else.
+export async function apiFetchList<T>(path: string): Promise<T[]> {
+  const data = await apiFetch<unknown>(path);
+  if (!Array.isArray(data)) {
+    const preview = JSON.stringify(data)?.slice(0, 120);
+    throw new Error(`expected a list from ${path} but got: ${preview}`);
+  }
+  return data as T[];
+}

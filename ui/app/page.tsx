@@ -6,7 +6,7 @@ import ContractsPanel from "@/components/ContractsPanel";
 import SystemPanel from "@/components/SystemPanel";
 import WaypointPanel from "@/components/WaypointPanel";
 import { Contract, Ship, System, Waypoint } from "@/types";
-import { apiFetch, errorMessage } from "@/lib/api";
+import { apiFetchList, errorMessage } from "@/lib/api";
 
 export default function Home() {
   const [activeSection, setActiveSection] = useState<string>("fleet");
@@ -15,20 +15,22 @@ export default function Home() {
   const [systems] = useState<System[]>([]);
   const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Keep earlier errors visible when several requests fail at once.
+  const addError = (msg: string) => setError(prev => (prev ? `${prev}\n${msg}` : msg));
 
   const loadShips = useCallback(async () => {
     try {
-      setShips(await apiFetch<Ship[]>("/api/ships"));
+      setShips(await apiFetchList<Ship>("/api/ships"));
     } catch (err) {
-      setError(`Could not load ships: ${errorMessage(err)}`);
+      addError(`Could not load ships: ${errorMessage(err)}`);
     }
   }, []);
 
   const loadContracts = useCallback(async () => {
     try {
-      setContracts(await apiFetch<Contract[]>("/api/contracts"));
+      setContracts(await apiFetchList<Contract>("/api/contracts"));
     } catch (err) {
-      setError(`Could not load contracts: ${errorMessage(err)}`);
+      addError(`Could not load contracts: ${errorMessage(err)}`);
     }
   }, []);
 
@@ -54,7 +56,7 @@ export default function Home() {
       <main className="flex-1 overflow-y-auto">
         {error && (
           <div className="m-4 flex items-start justify-between gap-4 rounded-lg border border-red-500/40 bg-red-950/60 p-3 text-sm text-red-200">
-            <span>{error}</span>
+            <span className="whitespace-pre-line">{error}</span>
             <button onClick={() => setError(null)}>✕</button>
           </div>
         )}
