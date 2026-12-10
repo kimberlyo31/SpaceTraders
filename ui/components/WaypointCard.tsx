@@ -1,4 +1,4 @@
-import { Waypoint } from "../interfaces";
+import { Waypoint } from "@/types";
 
 interface Props {
   waypoint: Waypoint;
@@ -20,7 +20,7 @@ export default function WaypointCard({ waypoint, onClick }: Props) {
 
       <div className="mt-3">
         <p className="text-sm">
-          Traits: {waypoint.traits.map(t => t.symbol).join(', ')}
+          Traits: {(waypoint.traits ?? []).map(t => t.symbol).join(', ')}
         </p>
 
       </div>

@@ -1,4 +1,4 @@
-import { Contract } from  "../interfaces"
+import { Contract } from "@/types"
 
 interface Props {
   contract: Contract
@@ -7,7 +7,7 @@ interface Props {
 
 export default function ContractModal({contract, onClose}: Props) {
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-60">
+    <div className="fixed inset-0 flex items-center justify-center bg-black/60">
       <div className="bg-gray-900 p-6 rounded-xl max-w-lg w-full">
         <button className="float-right" onClick={onClose}>✕</button>
         <h2 className="text-xl font-bold mb-4">{contract.type}</h2>
