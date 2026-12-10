@@ -1,58 +1,85 @@
 "use client"
-import { useEffect, useState } from "react";
-import Sidebar from "../components/Sidebar";
-import FleetPanel from "../components/FleetPanel";
-import ContractsPanel from "../components/ContractsPanel";
-import SystemPanel from "../components/SystemPanel";
-import * as Interfaces from "../interfaces";
-import ContractDetailsPanel from "@/components/ContractDetailsPanel";
+import { useCallback, useEffect, useState } from "react";
+import Sidebar from "@/components/Sidebar";
+import FleetPanel from "@/components/FleetPanel";
+import ContractsPanel from "@/components/ContractsPanel";
+import SystemPanel from "@/components/SystemPanel";
 import WaypointPanel from "@/components/WaypointPanel";
+import { Contract, Ship, System, Waypoint } from "@/types";
+import { apiFetch, errorMessage } from "@/lib/api";
 
 export default function Home() {
-  const [contracts, setContracts] = useState<Interfaces.Contract[]>([]);
-  const [selectedContract, setSelectedContract] = useState<Interfaces.Contract | null>(null);
   const [activeSection, setActiveSection] = useState<string>("fleet");
-  const [ships, setShips] = useState<Interfaces.Ship[]>([]);
-  const [systems, setSystems] = useState<Interfaces.System[]>([]);
-  const [waypoints, setWaypoints] = useState<Interfaces.Waypoint[]>([]);
+  const [ships, setShips] = useState<Ship[]>([]);
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [systems] = useState<System[]>([]);
+  const [waypoints, setWaypoints] = useState<Waypoint[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadShips = useCallback(async () => {
+    try {
+      setShips(await apiFetch<Ship[]>("/api/ships"));
+    } catch (err) {
+      setError(`Could not load ships: ${errorMessage(err)}`);
+    }
+  }, []);
+
+  const loadContracts = useCallback(async () => {
+    try {
+      setContracts(await apiFetch<Contract[]>("/api/contracts"));
+    } catch (err) {
+      setError(`Could not load contracts: ${errorMessage(err)}`);
+    }
+  }, []);
 
   useEffect(() => {
-    fetch("http://localhost:8000/api/ships")
-      .then((res) => res.json())
-      .then((data: Interfaces.Ship[]) => setShips(data));
+    // Initial load. The state updates happen after the fetches resolve, not synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadShips();
+    loadContracts();
+  }, [loadShips, loadContracts]);
 
-    fetch("http://localhost:8000/api/contracts")
-      .then((res) => res.json())
-      .then((data: Interfaces.Contract[]) => setContracts(data));
-  }, []);
-  const handleScanWaypoints = (scanned: Interfaces.Waypoint[]) => {
+  const handleScanWaypoints = (scanned: Waypoint[]) => {
     setWaypoints(prev => {
       const existing = new Set(prev.map(w => w.symbol));
       const newOnes = scanned.filter(w => !existing.has(w.symbol));
       return [...prev, ...newOnes];
     });
   };
+
   return (
     <div className="flex h-screen bg-gradient-to-br from-black via-gray-900 to-black text-gray-100">
       <Sidebar active={activeSection} onSelect={setActiveSection} />
 
-      {activeSection === "fleet" && (
-        <FleetPanel 
-          ships={ships}
-          onScanWaypoints={handleScanWaypoints} />
-      )}
+      <main className="flex-1 overflow-y-auto">
+        {error && (
+          <div className="m-4 flex items-start justify-between gap-4 rounded-lg border border-red-500/40 bg-red-950/60 p-3 text-sm text-red-200">
+            <span>{error}</span>
+            <button onClick={() => setError(null)}>✕</button>
+          </div>
+        )}
 
-      {activeSection === "contracts" && (
-          <ContractsPanel contracts={contracts}/>
-      )}
+        {activeSection === "fleet" && (
+          <FleetPanel
+            ships={ships}
+            onScanWaypoints={handleScanWaypoints}
+            onShipsChanged={loadShips}
+          />
+        )}
 
-      {activeSection === "systems" && (
-        <SystemPanel systems={systems} />
-      )}
+        {activeSection === "contracts" && <ContractsPanel contracts={contracts} />}
 
-      {activeSection === "waypoints" && (
-        <WaypointPanel waypoints={waypoints} />
-      )}
+        {activeSection === "systems" && <SystemPanel systems={systems} />}
+
+        {activeSection === "waypoints" && <WaypointPanel waypoints={waypoints} />}
+
+        {activeSection === "agent" && (
+          <div className="p-4">
+            <h1 className="text-xl font-bold mb-4">Agent</h1>
+            <p className="text-sm opacity-75">Not hooked up to the backend yet.</p>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

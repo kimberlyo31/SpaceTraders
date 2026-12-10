@@ -1,4 +1,4 @@
-import { Contract } from "../interfaces";
+import { Contract } from "@/types";
 
 interface Props{
   contract: Contract
@@ -6,7 +6,6 @@ interface Props{
 }
 
 export default function ContractCard({contract, onClick}:Props) {
-  const contractType = contract.type;
 
   return (
     <div
@@ -15,7 +14,7 @@ export default function ContractCard({contract, onClick}:Props) {
     >
       <h2 className="font-semibold text-lg">{contract.type}</h2>
       <p className="text-sm opacity-75">
-        {contract.terms?.deadline ?? "Unknown Role"}
+        Deadline: {contract.terms?.deadline ?? "Unknown"}
       </p>
 
       <div className="mt-3">
